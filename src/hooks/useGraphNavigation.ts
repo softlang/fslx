@@ -8,9 +8,6 @@ import type {BreadcrumbItem} from "../components/types/BreadcrumbItem.ts";
 import {createContext} from "../assets/GraphContextBuilder.ts";
 
 export function useGraphNavigation(ontology: Ontology | undefined, visibleRelations: string[]) {
-    const [searchResults, setSearchResults] = useState<Entity[] | null>(null);
-    const [cqResult, setCQResult] = useState<CQResult | null>(null);
-    const [focusClass, setFocusClass] = useState<Entity | null>(null);
     const [breadCrumb, setBreadCrumb] = useState<BreadcrumbItem[]>([]);
 
     const rootClasses = useMemo(
@@ -20,18 +17,7 @@ export function useGraphNavigation(ontology: Ontology | undefined, visibleRelati
         [ontology]
     );
 
-    const currentView: GraphView = useMemo(() => {
-        if (cqResult) {
-            return {kind: "cq", result: cqResult};
-        }
-        if (searchResults !== null) {
-            return {kind: "search", results: searchResults};
-        }
-        if (focusClass) {
-            return {kind: "class", clazz: focusClass};
-        }
-        return {kind: "root"};
-    }, [cqResult, focusClass, searchResults]);
+    const currentView: GraphView = useMemo(() => breadCrumb.at(-1)?.view ?? {kind: "root"}, [breadCrumb]);
 
     const graphContext: GraphContext = useMemo(() => {
         if (!ontology) {
@@ -52,51 +38,36 @@ export function useGraphNavigation(ontology: Ontology | undefined, visibleRelati
 
     const selectedClass = currentView.kind === "class" ? currentView.clazz : null;
 
-    const showView = useCallback((view: GraphView) => {
-        setCQResult(view.kind === "cq" ? view.result : null);
-        setSearchResults(view.kind === "search" ? view.results : null);
-        setFocusClass(view.kind === "class" ? view.clazz : null);
+    const navigateToRoot = useCallback(() => {
+        setBreadCrumb([]);
     }, []);
 
-    const navigateToRoot = useCallback(() => {
-        showView({kind: "root"});
-        setBreadCrumb([]);
-    }, [showView]);
-
     const navigateToClass = useCallback((clazz: Entity) => {
-        showView({kind: "class", clazz});
+        setBreadCrumb(prev => [...prev, {label: clazz.name, view: {kind: "class", clazz}}]);
+    }, []);
 
-        setBreadCrumb(prev => [...prev, {
-            label: clazz.name,
-            view: {kind: "class", clazz}
-        }]);
-    }, [showView]);
-
-    const navigateToBreadcrumbItem = useCallback((item: BreadcrumbItem, index: number) => {
+    const navigateToBreadcrumbItem = useCallback((index: number) => {
         setBreadCrumb(prev => prev.slice(0, index + 1));
-        showView(item.view);
-    }, [showView]);
+    }, []);
+
+    const showCQResult = useCallback((result: CQResult, label: string) => {
+        setBreadCrumb(prev => [...prev, {label, view: {kind: "cq", result}}]);
+    }, []);
 
     const showSearchResults = useCallback((results: Entity[] | null, term: string) => {
-        setSearchResults(results);
-        setCQResult(null);
-
-        if (!results) {
-            return;
-        }
-
-        const item: BreadcrumbItem = {label: "Search: " + term, view: {kind: "search", results}};
-        setBreadCrumb(prev => prev.at(-1)?.view.kind === "search"
-            ? [...prev.slice(0, -1), item]
-            : [...prev, item]);
+        setBreadCrumb(prev => {
+            const withoutSearch = prev.at(-1)?.view.kind === "search" ? prev.slice(0, -1) : prev;
+            return results
+                ? [...withoutSearch, {label: "Search: " + term, view: {kind: "search", results}}]
+                : withoutSearch;
+        });
     }, []);
 
     return {
         graphContext,
         selectedClass,
         breadCrumb,
-        setBreadCrumb,
-        setCQResult,
+        showCQResult,
         showSearchResults,
         navigateToRoot,
         navigateToClass,

@@ -1,5 +1,4 @@
-import {type Dispatch, type SetStateAction, useCallback, useEffect, useState} from "react";
-import type {BreadcrumbItem} from "../../components/types/BreadcrumbItem.ts";
+import {useCallback, useEffect, useState} from "react";
 import {type CQDefinition} from "../model/CQDefinitions.ts";
 import QuestionTypeSelector from "./QuestionTypeSelector.tsx";
 import type {Ontology} from "../../ontology/Ontology.ts";
@@ -12,11 +11,10 @@ import type {CQResult} from "../model/CQResult.ts";
 
 type Props = {
     ontology: Ontology,
-    setCQResult: (cqResult: CQResult | null) => void,
-    setBreadCrumb: Dispatch<SetStateAction<BreadcrumbItem[]>>,
+    showCQResult: (result: CQResult, label: string) => void,
 }
 
-export default function CompetencyQuestions({ontology, setCQResult, setBreadCrumb}: Props) {
+export default function CompetencyQuestions({ontology, showCQResult}: Props) {
     const [selectedDefinition, setSelectedDefinition] = useState<CQDefinition | null>(null);
     const [values, setValues] = useState<CQValues>({});
     const [infoOpen, setInfoOpen] = useState(false);
@@ -28,15 +26,11 @@ export default function CompetencyQuestions({ontology, setCQResult, setBreadCrum
             return;
         }
         const result = new CQExecutor().executeCQ(selectedDefinition, ontology, values);
-        setCQResult(result);
-
         if (!result || !selectedDefinition) {
             return;
         }
-
-        const item: BreadcrumbItem = {label: selectedDefinition.label, view: {kind: "cq", result}};
-        setBreadCrumb(prev => [...prev, item]);
-    }, [isComplete, ontology, selectedDefinition, setBreadCrumb, setCQResult, values])
+        showCQResult(result, selectedDefinition.label);
+    }, [isComplete, ontology, selectedDefinition, showCQResult, values])
 
     const selectDefinition = (definition: CQDefinition | null) => {
         setSelectedDefinition(definition);

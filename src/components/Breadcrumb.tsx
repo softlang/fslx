@@ -5,7 +5,7 @@ import "./css/Breadcrumb.css";
 type Props = {
     breadCrumb: BreadcrumbItem[],
     navigateToRoot: () => void,
-    navigateToBreadcrumbItem: (item: BreadcrumbItem, index: number) => void,
+    navigateToBreadcrumbItem: (index: number) => void,
 }
 
 const VISIBLE_BREADCRUMB_ITEMS = 8;
@@ -29,7 +29,7 @@ export default function Breadcrumb({breadCrumb, navigateToRoot, navigateToBreadc
                 .map(({item, index}) => (
                     <span key={index} className="breadcrumb-list">
                         {" > "}
-                        <button type="button" onClick={() => navigateToBreadcrumbItem(item, index)}
+                        <button type="button" onClick={() => navigateToBreadcrumbItem(index)}
                                 title={item.label}
                                 className={`breadcrumb-link ${item.view.kind === "class" ? "" : "query"}`}>
                             {item.label}

@@ -43,8 +43,7 @@ function App() {
                                          navigateToClass={navigation.navigateToClass}/>
                         <div className="side-bar-divider">or</div>
                         <section className="side-bar-section">
-                            <CompetencyQuestions ontology={ontology} setCQResult={navigation.setCQResult}
-                                                 setBreadCrumb={navigation.setBreadCrumb}/>
+                            <CompetencyQuestions ontology={ontology} showCQResult={navigation.showCQResult}/>
                         </section>
                     </aside>
                     <main className="main-panel">
