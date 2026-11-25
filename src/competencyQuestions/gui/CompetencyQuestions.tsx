@@ -25,7 +25,6 @@ export default function CompetencyQuestions({ontology, setCQResult, setBreadCrum
 
     useEffect(() => {
         if (!isComplete) {
-            setCQResult(null);
             return;
         }
         const result = new CQExecutor().executeCQ(selectedDefinition, ontology, values);
@@ -36,15 +35,12 @@ export default function CompetencyQuestions({ontology, setCQResult, setBreadCrum
         }
 
         const item: BreadcrumbItem = {label: selectedDefinition.label, view: {kind: "cq", result}};
-        setBreadCrumb(prev => prev.at(-1)?.view.kind === "cq"
-            ? [...prev.slice(0, -1), item]
-            : [...prev, item]);
+        setBreadCrumb(prev => [...prev, item]);
     }, [isComplete, ontology, selectedDefinition, setBreadCrumb, setCQResult, values])
 
     const selectDefinition = (definition: CQDefinition | null) => {
         setSelectedDefinition(definition);
         setValues({});
-        setCQResult(null);
     }
 
     const setFieldValue = (fieldName: string, value: string) => {
@@ -61,7 +57,7 @@ export default function CompetencyQuestions({ontology, setCQResult, setBreadCrum
     const filledQuestion = selectedDefinition?.question.replace(/\{(\w+)}/g, (_, name: string) => {
         const field = selectedDefinition.fields.find(f => f.name === name);
         const value = classValue(name);
-        return (value && ontology.classes.get(value)?.name) || `[${field?.label ?? name}]`;
+        return (value && ontology.entities.get(value)?.name) || `[${field?.label ?? name}]`;
     });
 
     return (

@@ -1,6 +1,6 @@
 import {useCallback, useMemo, useState} from "react";
 import type {Ontology} from "../ontology/Ontology.ts";
-import type {OntologyClass} from "../ontology/types/OntologyClass.ts";
+import type {Entity} from "../ontology/types/Entity.ts";
 import type {CQResult} from "../competencyQuestions/model/CQResult.ts";
 import type {GraphContext} from "../components/CytoscapeGraph.tsx";
 import type {GraphView} from "../components/types/GraphView.ts";
@@ -8,15 +8,15 @@ import type {BreadcrumbItem} from "../components/types/BreadcrumbItem.ts";
 import {createContext} from "../assets/GraphContextBuilder.ts";
 
 export function useGraphNavigation(ontology: Ontology | undefined, visibleRelations: string[]) {
-    const [searchResults, setSearchResults] = useState<OntologyClass[] | null>(null);
+    const [searchResults, setSearchResults] = useState<Entity[] | null>(null);
     const [cqResult, setCQResult] = useState<CQResult | null>(null);
-    const [focusClass, setFocusClass] = useState<OntologyClass | null>(null);
+    const [focusClass, setFocusClass] = useState<Entity | null>(null);
     const [breadCrumb, setBreadCrumb] = useState<BreadcrumbItem[]>([]);
 
     const rootClasses = useMemo(
-        () => (ontology?.rootClassesIDs ?? [])
-            .map(id => ontology?.classes.get(id))
-            .filter((c): c is OntologyClass => c !== undefined),
+        () => (ontology?.rootEntitiesIDs ?? [])
+            .map(id => ontology?.entities.get(id))
+            .filter((c): c is Entity => c !== undefined),
         [ontology]
     );
 
@@ -35,14 +35,14 @@ export function useGraphNavigation(ontology: Ontology | undefined, visibleRelati
 
     const graphContext: GraphContext = useMemo(() => {
         if (!ontology) {
-            return {originClasses: [], relations: [], visibleRelations};
+            return {entities: [], relations: [], visibleRelations};
         }
 
         switch (currentView.kind) {
             case "cq":
                 return {...currentView.result.graphContext, visibleRelations};
             case "search":
-                return {originClasses: currentView.results, relations: [], visibleRelations};
+                return {entities: currentView.results, relations: [], visibleRelations};
             case "class":
                 return createContext([currentView.clazz], ontology, visibleRelations);
             case "root":
@@ -63,7 +63,7 @@ export function useGraphNavigation(ontology: Ontology | undefined, visibleRelati
         setBreadCrumb([]);
     }, [showView]);
 
-    const navigateToClass = useCallback((clazz: OntologyClass) => {
+    const navigateToClass = useCallback((clazz: Entity) => {
         showView({kind: "class", clazz});
 
         setBreadCrumb(prev => [...prev, {
@@ -77,7 +77,7 @@ export function useGraphNavigation(ontology: Ontology | undefined, visibleRelati
         showView(item.view);
     }, [showView]);
 
-    const showSearchResults = useCallback((results: OntologyClass[] | null, term: string) => {
+    const showSearchResults = useCallback((results: Entity[] | null, term: string) => {
         setSearchResults(results);
         setCQResult(null);
 

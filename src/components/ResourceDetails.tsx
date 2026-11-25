@@ -1,14 +1,14 @@
 import {useMemo} from "react";
 import type {Literal} from "rdflib";
 import type {Ontology} from "../ontology/Ontology.ts";
-import type {OntologyClass} from "../ontology/types/OntologyClass.ts";
+import type {Entity} from "../ontology/types/Entity.ts";
 import {OntologyParser} from "../ontology/OntologyParser.ts";
 import {RDFS} from "../ontology/vocabulary/rdfs.ts";
 import "./css/ResourceDetails.css";
 
 type Props = {
     ontology: Ontology,
-    clazz: OntologyClass | null,
+    clazz: Entity | null,
     visibleRelations: string[],
 }
 
@@ -23,7 +23,7 @@ export default function ResourceDetails({ontology, clazz, visibleRelations}: Pro
 
         const objectsOf = (predicate: string) => clazz.relations
             .filter(relation => ontology.predicateName(relation) === predicate)
-            .map(relation => ontology.classes.get(relation.object.value)?.name ?? ontology.qualifiedName(relation.object.value));
+            .map(relation => ontology.entities.get(relation.object.value)?.name ?? ontology.qualifiedName(relation.object.value));
         const visiblePredicates = ontology.predicateIRIsOf(visibleRelations);
 
         return {

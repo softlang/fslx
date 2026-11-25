@@ -1,6 +1,6 @@
 import type {Ontology} from "../../ontology/Ontology.ts";
 import Selector from "./Selector.tsx";
-import type {OntologyClass} from "../../ontology/types/OntologyClass.ts";
+import type {Entity} from "../../ontology/types/Entity.ts";
 
 type Props = {
     label: string,
@@ -10,7 +10,7 @@ type Props = {
 }
 
 export default function ClassSelector({label, ontology, value, onSelect}: Props) {
-    const classes: Map<string, OntologyClass> = ontology.classes;
+    const classes: Map<string, Entity> = ontology.entities;
 
     return (
         <Selector

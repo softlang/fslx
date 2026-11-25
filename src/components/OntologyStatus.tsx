@@ -15,7 +15,7 @@ export default function OntologyStatus({ontology}: Props) {
 
         const individuals = new Set<string>();
         ontology.categoryIDs
-            .map(id => ontology.classes.get(id))
+            .map(id => ontology.entities.get(id))
             .forEach(category => category && ontology.individualsOf(category)
                 .forEach(individual => individuals.add(individual.id)));
         return individuals.size;

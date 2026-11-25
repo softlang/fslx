@@ -2,7 +2,7 @@ import type {NamedNode} from "rdflib";
 import type {OntologyRelation} from "./OntologyRelation.ts";
 import {OntologyParser} from "../OntologyParser.ts";
 
-export class OntologyClass {
+export class Entity {
     id: string;
     node: NamedNode;
 

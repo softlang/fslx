@@ -1,11 +1,11 @@
 import type {ChangeEvent} from "react";
 import type {Ontology} from "../ontology/Ontology.ts";
-import type {OntologyClass} from "../ontology/types/OntologyClass.ts";
+import type {Entity} from "../ontology/types/Entity.ts";
 import "./css/OntologySearch.css"
 
 type Props = {
     ontology: Ontology,
-    setSearchResults: (results: OntologyClass[] | null, term: string) => void,
+    setSearchResults: (results: Entity[] | null, term: string) => void,
 }
 
 export default function OntologySearch({ontology, setSearchResults}: Props) {

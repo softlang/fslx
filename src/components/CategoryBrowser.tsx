@@ -1,24 +1,24 @@
 import {useMemo, useState} from "react";
 import type {Ontology} from "../ontology/Ontology.ts";
-import type {OntologyClass} from "../ontology/types/OntologyClass.ts";
+import type {Entity} from "../ontology/types/Entity.ts";
 import Selector from "../competencyQuestions/gui/Selector.tsx";
 import "./css/CategoryBrowser.css";
 
 type Props = {
     ontology: Ontology,
-    selectedClass: OntologyClass | null,
-    navigateToClass: (clazz: OntologyClass) => void,
+    selectedClass: Entity | null,
+    navigateToClass: (clazz: Entity) => void,
 }
 
-const byName = (a: OntologyClass, b: OntologyClass) =>
+const byName = (a: Entity, b: Entity) =>
     a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: "base"});
 
 export default function CategoryBrowser({ontology, selectedClass, navigateToClass}: Props) {
-    const [category, setCategory] = useState<OntologyClass | null>(null);
+    const [category, setCategory] = useState<Entity | null>(null);
 
     const categories = useMemo(() => ontology.categoryIDs
-            .map(id => ontology.classes.get(id))
-            .filter((c): c is OntologyClass => c !== undefined)
+            .map(id => ontology.entities.get(id))
+            .filter((c): c is Entity => c !== undefined)
             .map(clazz => ({clazz, count: ontology.individualsOf(clazz).length}))
             .filter(entry => entry.count > 0)
             .sort((a, b) => b.count - a.count || byName(a.clazz, b.clazz)),
@@ -32,11 +32,11 @@ export default function CategoryBrowser({ontology, selectedClass, navigateToClas
     const selectedCount = categories.find(entry => entry.clazz === category)?.count ?? 0;
 
     const selectCategory = (id: string) => {
-        setCategory(ontology.classes.get(id) ?? null);
+        setCategory(ontology.entities.get(id) ?? null);
     }
 
     const selectIndividual = (id: string) => {
-        const individual = ontology.classes.get(id);
+        const individual = ontology.entities.get(id);
         if (individual) {
             navigateToClass(individual);
         }

@@ -1,9 +1,9 @@
-import type {OntologyClass} from "../ontology/types/OntologyClass.ts";
+import type {Entity} from "../ontology/types/Entity.ts";
 import type {OntologyRelation} from "../ontology/types/OntologyRelation.ts";
 import type {GraphContext, GraphRelation} from "../components/CytoscapeGraph.tsx";
 import type {Ontology} from "../ontology/Ontology.ts";
 
-export const createContext = (originClasses: OntologyClass[], ontology: Ontology, visibleRelations: string[]): GraphContext => {
+export const createContext = (originClasses: Entity[], ontology: Ontology, visibleRelations: string[]): GraphContext => {
     const relations: GraphRelation[] = [];
     const visiblePredicates = ontology.predicateIRIsOf(visibleRelations);
 
@@ -12,8 +12,8 @@ export const createContext = (originClasses: OntologyClass[], ontology: Ontology
             return;
         }
 
-        const source = ontology.classes.get(relation.subject.value);
-        const target = ontology.classes.get(relation.object.value);
+        const source = ontology.entities.get(relation.subject.value);
+        const target = ontology.entities.get(relation.object.value);
 
         if (!source || !target) {
             return;
@@ -31,5 +31,5 @@ export const createContext = (originClasses: OntologyClass[], ontology: Ontology
         origin.incomingRelations.forEach(processRelation);
     }
 
-    return {originClasses, relations, visibleRelations};
+    return {entities: originClasses, relations, visibleRelations};
 };

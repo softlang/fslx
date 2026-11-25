@@ -1,7 +1,7 @@
 import type {CQDefinition} from "./CQDefinitions.ts";
 import type {Ontology} from "../../ontology/Ontology.ts";
 import type {GraphRelation} from "../../components/CytoscapeGraph.tsx";
-import type {OntologyClass} from "../../ontology/types/OntologyClass.ts";
+import type {Entity} from "../../ontology/types/Entity.ts";
 import type {CQValues} from "./CQValues.ts";
 import type {CQResult} from "./CQResult.ts";
 
@@ -45,7 +45,7 @@ export class CQExecutor {
         const relations: GraphRelation[] = [];
 
         for (const edge of this.edgesOf(ontology, subject, predicates)) {
-            const other = ontology.classes.get(edge.otherId);
+            const other = ontology.entities.get(edge.otherId);
             if (!other) {
                 continue;
             }
@@ -70,7 +70,7 @@ export class CQExecutor {
                 continue;
             }
 
-            const other = ontology.classes.get(edge.otherId);
+            const other = ontology.entities.get(edge.otherId);
             if (!other) {
                 continue;
             }
@@ -97,7 +97,7 @@ export class CQExecutor {
                     continue;
                 }
 
-                const other = ontology.classes.get(edge.otherId);
+                const other = ontology.entities.get(edge.otherId);
                 if (!other) {
                     continue;
                 }
@@ -122,8 +122,8 @@ export class CQExecutor {
         return this.buildResult(ontology, [], relations, [subject, classification]);
     }
 
-    private classOf(ontology: Ontology, value: string | string[] | undefined): OntologyClass | undefined {
-        return typeof value === "string" ? ontology.classes.get(value) : undefined;
+    private classOf(ontology: Ontology, value: string | string[] | undefined): Entity | undefined {
+        return typeof value === "string" ? ontology.entities.get(value) : undefined;
     }
 
     private predicatesOf(query: CQValues): string[] {
@@ -131,7 +131,7 @@ export class CQExecutor {
         return Array.isArray(value) ? value : [];
     }
 
-    private edgesOf(ontology: Ontology, clazz: OntologyClass, predicates: string[] = []): Edge[] {
+    private edgesOf(ontology: Ontology, clazz: Entity, predicates: string[] = []): Edge[] {
         const edges: Edge[] = [
             ...clazz.relations.map(r => ({predicate: ontology.predicateName(r), otherId: r.object.value, outgoing: true})),
             ...clazz.incomingRelations.map(r => ({predicate: ontology.predicateName(r), otherId: r.subject.value, outgoing: false}))
@@ -140,23 +140,23 @@ export class CQExecutor {
         return predicates.length > 0 ? edges.filter(edge => predicates.includes(edge.predicate)) : edges;
     }
 
-    private hasEdge(ontology: Ontology, clazz: OntologyClass, edge: Edge): boolean {
+    private hasEdge(ontology: Ontology, clazz: Entity, edge: Edge): boolean {
         return edge.outgoing
             ? clazz.relations.some(r => ontology.predicateName(r) === edge.predicate && r.object.value === edge.otherId)
             : clazz.incomingRelations.some(r => ontology.predicateName(r) === edge.predicate && r.subject.value === edge.otherId);
     }
 
-    private toGraphRelation(subject: OntologyClass, other: OntologyClass, edge: Edge): GraphRelation {
+    private toGraphRelation(subject: Entity, other: Entity, edge: Edge): GraphRelation {
         return edge.outgoing
             ? {source: subject, target: other, predicate: edge.predicate}
             : {source: other, target: subject, predicate: edge.predicate};
     }
 
     private buildResult(ontology: Ontology, predicates: string[], relations: GraphRelation[],
-                        focusClasses: OntologyClass[]): CQResult {
+                        focusClasses: Entity[]): CQResult {
         return {
             graphContext: {
-                originClasses: focusClasses,
+                entities: focusClasses,
                 relations,
                 visibleRelations: predicates.length > 0 ? predicates : ontology.allPredicates
             }

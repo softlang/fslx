@@ -3,15 +3,15 @@ import {OWL, OWL_NAMESPACE} from "./vocabulary/owl.ts";
 import {RDFS, RDFS_NAMESPACE} from "./vocabulary/rdfs.ts";
 import {TBOX_NAMESPACE} from "./vocabulary/tbox.ts";
 import type {NamedNode, Statement, Store} from "rdflib";
-import {OntologyClass} from "./types/OntologyClass.ts";
+import {Entity} from "./types/Entity.ts";
 import type {OntologyRelation} from "./types/OntologyRelation.ts";
 import {OntologyParser} from "./OntologyParser.ts";
 
 export class Ontology {
 
     public readonly store: Store;
-    public readonly classes: Map<string, OntologyClass> = new Map();
-    public rootClassesIDs: string[] = [];
+    public readonly entities: Map<string, Entity> = new Map();
+    public rootEntitiesIDs: string[] = [];
     public categoryIDs: string[] = [];
     public allPredicates: string[] = [];
     private readonly predicateIRIs: Map<string, string> = new Map();
@@ -26,10 +26,10 @@ export class Ontology {
         // Fill Ontology Cache
         const relations = this.store.statements.filter(Ontology.isRelation);
         this.parsePredicates(relations);
-        this.parseClasses(relations);
+        this.parseEntities(relations);
         this.parseAnnotations();
         this.parseRelations(relations);
-        this.parseRootClasses();
+        this.parseRootEntities();
         this.parseCategories();
     }
 
@@ -49,35 +49,20 @@ export class Ontology {
         this.allPredicates = [...predicates];
     }
 
-    private parseClasses(relations: OntologyRelation[]) {
-        [
-            ...this.store.each(null, RDF.type, OWL.Class),
-            ...this.store.each(null, RDF.type, RDFS.Class)
-        ]
-            .filter(Ontology.isNamedNode)
-            .forEach(node => {
-                this.getOrCreateClass(node);
-                this.rootClassesIDs.push(node.value);
-            });
-
-        this.store.statementsMatching(null, RDFS.label, null)
-            .map(statement => statement.subject)
-            .filter(Ontology.isNamedNode)
-            .forEach(node => this.getOrCreateClass(node));
-
+    private parseEntities(relations: OntologyRelation[]) {
         const visiblePredicates = this.predicateIRIsOf(this.allPredicates);
         relations
             .filter(relation => visiblePredicates.has(relation.predicate.value))
             .forEach(relation => {
-                this.getOrCreateClass(relation.subject);
-                this.getOrCreateClass(relation.object);
+                this.getOrCreateEntity(relation.subject);
+                this.getOrCreateEntity(relation.object);
             });
     }
 
     private parseAnnotations() {
         this.store.statementsMatching(null, RDFS.label, null)
             .forEach(statement => {
-                const clazz = this.classes.get(statement.subject.value);
+                const clazz = this.entities.get(statement.subject.value);
                 if (clazz) {
                     clazz.label ??= statement.object.value;
                 }
@@ -85,7 +70,7 @@ export class Ontology {
 
         this.store.statementsMatching(null, RDFS.comment, null)
             .forEach(statement => {
-                const clazz = this.classes.get(statement.subject.value);
+                const clazz = this.entities.get(statement.subject.value);
                 if (clazz) {
                     clazz.comment ??= statement.object.value;
                 }
@@ -94,15 +79,15 @@ export class Ontology {
 
     private parseRelations(relations: OntologyRelation[]) {
         relations.forEach(relation => {
-            this.classes.get(relation.subject.value)?.relations.push(relation);
-            this.classes.get(relation.object.value)?.incomingRelations.push(relation);
+            this.entities.get(relation.subject.value)?.relations.push(relation);
+            this.entities.get(relation.object.value)?.incomingRelations.push(relation);
         });
     }
 
-    private parseRootClasses() {
+    private parseRootEntities() {
         const rootIDs = new Set<string>();
 
-        Array.from(this.classes.values())
+        Array.from(this.entities.values())
             .filter(clazz => this.subClassesOf(clazz).length > 0)
             .filter(clazz => !clazz.relations.some(relation => relation.predicate.equals(RDFS.subClassOf)))
             .forEach(clazz => {
@@ -111,7 +96,7 @@ export class Ontology {
             });
 
         if (rootIDs.size > 0) {
-            this.rootClassesIDs = [...rootIDs];
+            this.rootEntitiesIDs = [...rootIDs];
         }
     }
 
@@ -130,15 +115,15 @@ export class Ontology {
             .filter(Ontology.isNamedNode)
             .map(node => node.value));
 
-        this.categoryIDs = [...categoryIDs].filter(id => this.classes.has(id));
+        this.categoryIDs = [...categoryIDs].filter(id => this.entities.has(id));
     }
 
-    public individualsOf(category: OntologyClass): OntologyClass[] {
+    public individualsOf(category: Entity): Entity[] {
         const categoryIDs = new Set([category.id]);
         const queue = [category.id];
 
         while (queue.length > 0) {
-            const current = this.classes.get(queue.shift()!);
+            const current = this.entities.get(queue.shift()!);
             if (!current) continue;
 
             this.subClassesOf(current)
@@ -149,11 +134,11 @@ export class Ontology {
                 });
         }
 
-        const individuals = new Set<OntologyClass>();
-        categoryIDs.forEach(id => this.classes.get(id)?.incomingRelations
+        const individuals = new Set<Entity>();
+        categoryIDs.forEach(id => this.entities.get(id)?.incomingRelations
             .filter(relation => relation.predicate.equals(RDF.type))
             .forEach(relation => {
-                const individual = this.classes.get(relation.subject.value);
+                const individual = this.entities.get(relation.subject.value);
                 if (individual) {
                     individuals.add(individual);
                 }
@@ -162,17 +147,17 @@ export class Ontology {
         return [...individuals];
     }
 
-    private subClassesOf(clazz: OntologyClass): string[] {
+    private subClassesOf(clazz: Entity): string[] {
         return clazz.incomingRelations
             .filter(relation => relation.predicate.equals(RDFS.subClassOf))
             .map(relation => relation.subject.value);
     }
 
-    private getOrCreateClass(node: NamedNode): OntologyClass {
-        let clazz = this.classes.get(node.value);
+    private getOrCreateEntity(node: NamedNode): Entity {
+        let clazz = this.entities.get(node.value);
         if (!clazz) {
-            clazz = new OntologyClass(node);
-            this.classes.set(node.value, clazz);
+            clazz = new Entity(node);
+            this.entities.set(node.value, clazz);
         }
         return clazz;
     }
@@ -195,7 +180,7 @@ export class Ontology {
         return namespace ? namespace + name.substring(separator + 1) : name;
     }
 
-    public literalsOf(clazz: OntologyClass): Statement[] {
+    public literalsOf(clazz: Entity): Statement[] {
         return this.store.statementsMatching(clazz.node, null, null)
             .filter(statement => statement.object.termType === "Literal");
     }
@@ -206,12 +191,12 @@ export class Ontology {
             .filter(iri => iri !== undefined));
     }
 
-    public simpleSearchOntology(query: string): OntologyClass[] {
+    public simpleSearchOntology(query: string): Entity[] {
         if(!query) {
             return [];
         }
 
-        return Array.from(this.classes.values())
+        return Array.from(this.entities.values())
             .filter(c => c.label?.toLowerCase().includes(query) || OntologyParser.shorten(c.id).toLowerCase().includes(query));
     }
 

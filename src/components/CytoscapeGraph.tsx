@@ -2,22 +2,22 @@ import {useCallback, useEffect, useMemo, useRef} from "react";
 import {OntologyGraphBuilder} from "../ontology/OntologyGraphBuilder.ts";
 import cytoscape from "cytoscape";
 import type {Ontology} from "../ontology/Ontology.ts";
-import type {OntologyClass} from "../ontology/types/OntologyClass.ts";
+import type {Entity} from "../ontology/types/Entity.ts";
 import "./css/CytoscapeGraph.css";
 
 type Props = {
     ontology: Ontology,
     graphContext: GraphContext,
-    onSelectClass: (clazz: OntologyClass) => void,
+    onSelectClass: (clazz: Entity) => void,
 };
 export type GraphContext = {
-    originClasses: OntologyClass[];
+    entities: Entity[];
     relations: GraphRelation[];
     visibleRelations: string[];
 }
 export type GraphRelation = {
-    source: OntologyClass;
-    target: OntologyClass;
+    source: Entity;
+    target: Entity;
     predicate: string;
 }
 
@@ -117,7 +117,7 @@ export default function CytoscapeGraph({ontology, graphContext, onSelectClass}: 
     const graphRef = useRef<HTMLDivElement>(null);
     const cyRef = useRef<cytoscape.Core | null>(null);
 
-    const displayClasses = graphContext.originClasses;
+    const displayClasses = graphContext.entities;
 
     const dynamicLayout = useMemo(() => {
         return displayClasses.length === 1
@@ -178,7 +178,7 @@ export default function CytoscapeGraph({ontology, graphContext, onSelectClass}: 
         if (!cy) return;
 
         const onNodeTap = (event: cytoscape.EventObject) => {
-            const clazz = ontology.classes.get(event.target.id());
+            const clazz = ontology.entities.get(event.target.id());
 
             if (!clazz) return;
 
