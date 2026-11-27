@@ -80,6 +80,7 @@ export default function CompetencyQuestions({ontology, showCQResult}: Props) {
                                 <ClassSelector
                                     ontology={ontology}
                                     label={field.label}
+                                    categoriesOnly={field.categoriesOnly}
                                     value={classValue(field.name)}
                                     onSelect={(value: string) => setFieldValue(field.name, value)}
                                 />

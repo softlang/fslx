@@ -53,7 +53,7 @@ export const CQ_DEFINITIONS = [
         id: "classification",
         label: "Classification",
         question: "Is {subject} a {class}?",
-        info: "Shows how the resource is directly connected to the category, for example by rdf:type or rdfs:subClassOf.",
+        info: "Shows how the resource is classified under the category: by rdf:type, followed by any chain of rdfs:subClassOf. Shows no connection if the resource does not belong to the category.",
         fields: [
             {
                 name: "subject",
@@ -61,7 +61,8 @@ export const CQ_DEFINITIONS = [
             },
             {
                 name: "class",
-                label: "Category"
+                label: "Category",
+                categoriesOnly: true
             }
         ]
     }

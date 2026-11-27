@@ -11,6 +11,15 @@ type Edge = {
     outgoing: boolean;
 };
 
+type PathStep = {
+    entity: Entity;
+    previous?: PathStep;
+    predicate?: string;
+};
+
+const TYPE = "rdf:type";
+const SUB_CLASS_OF = "rdfs:subClassOf";
+
 export class CQExecutor {
     public executeCQ(cq: CQDefinition | null, ontology: Ontology, query: CQValues): CQResult | null {
         // TODO: Transitivity
@@ -115,11 +124,44 @@ export class CQExecutor {
             return null;
         }
 
-        const relations = this.edgesOf(ontology, subject)
-            .filter(edge => edge.otherId === classification.id)
-            .map(edge => this.toGraphRelation(subject, classification, edge));
+        const relations = this.classificationPath(ontology, subject, classification);
 
-        return this.buildResult(ontology, [], relations, [subject, classification]);
+        return {
+            ...this.buildResult(ontology, [], relations, [subject, classification]),
+            requiredRelations: [TYPE, SUB_CLASS_OF]
+        };
+    }
+
+    private classificationPath(ontology: Ontology, subject: Entity, category: Entity): GraphRelation[] {
+        const visited = new Set<string>([subject.id]);
+        const queue: PathStep[] = [{entity: subject}];
+
+        for (let step = queue.shift(); step; step = queue.shift()) {
+            for (const relation of step.entity.relations) {
+                const predicate = ontology.predicateName(relation);
+                const allowed = predicate === SUB_CLASS_OF || (predicate === TYPE && !step.previous);
+                const next = ontology.entities.get(relation.object.value);
+                if (!allowed || !next || visited.has(next.id)) {
+                    continue;
+                }
+
+                const nextStep: PathStep = {entity: next, previous: step, predicate};
+                if (next.id === category.id) {
+                    return this.toPath(nextStep);
+                }
+                visited.add(next.id);
+                queue.push(nextStep);
+            }
+        }
+        return [];
+    }
+
+    private toPath(last: PathStep): GraphRelation[] {
+        const path: GraphRelation[] = [];
+        for (let step = last; step.previous && step.predicate; step = step.previous) {
+            path.unshift({source: step.previous.entity, target: step.entity, predicate: step.predicate});
+        }
+        return path;
     }
 
     private classOf(ontology: Ontology, value: string | string[] | undefined): Entity | undefined {

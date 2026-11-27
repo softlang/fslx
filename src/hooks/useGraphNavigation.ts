@@ -26,7 +26,10 @@ export function useGraphNavigation(ontology: Ontology | undefined, visibleRelati
 
         switch (currentView.kind) {
             case "cq":
-                return {...currentView.result.graphContext, visibleRelations};
+                return {
+                    ...currentView.result.graphContext,
+                    visibleRelations: [...new Set([...visibleRelations, ...(currentView.result.requiredRelations ?? [])])]
+                };
             case "search":
                 return {entities: currentView.results, relations: [], visibleRelations};
             case "class":
